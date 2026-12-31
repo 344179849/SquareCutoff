@@ -1,2 +1,78 @@
-# SquareCutoff
-Lean 4 proof of the sharp 4×4 frustration-free test for open square lattices of qubits.
+# SquareCutoff · 为什么检验 4 × 4 方格就够了？
+
+给每个格点放一个量子比特。向右的键都用同一个双比特算子 $A$，向下的键都用另一个算子 $B$。边界不绕回。把各自的最低能量平移到零，使 $A,B$ 都是正半定的。两者可以不同，重叠的项也可以不对易。
+
+令 $F(L)$ 表示在同一张 $L\times L$ 方格上有一个非零态同时被每条边的算子湮灭。每项的期望都是其正平方根作用后所得向量的范数平方，所以这等价于总能量可以达到零。允许任意纠缠态。
+
+**结论：最小通用测试边长为 4。** 对固定的一对 $A,B$，
+
+$$
+F(4) \quad\Longrightarrow\quad F(L)\quad (L\ge 2).
+$$
+
+这个蕴含保证每个尺寸都有解。构造大方格时可以重新选取状态，无须把最初的 16 比特态原样嵌入。结论不涉及谱隙或周期边界。
+
+## 三阶为什么会漏掉冲突？
+
+取水平项为两个禁止向量 $|00\rangle$ 和 $|10\rangle-|11\rangle$ 的外积之和，竖直项为 $|01\rangle-|10\rangle$ 的外积。向量无需归一化。
+
+在三阶方格中，每行都放 $|0\rangle, |1\rangle, |0\rangle+|1\rangle$。前两格的乘积与两个水平禁止向量都正交，后两格的振幅满足 $u_{10}=u_{11}$ 且 $u_{00}=0$。竖直相邻两格完全相同，因而没有反对称分量。截取左上角也能得到二阶解。
+
+到了第四列，单行就出现矛盾。用 $x,y$ 代表计算基的 0、1。固定其余所有位置时，水平约束使含 $xx$ 的振幅为零，并允许把相邻的 $yx$ 换成 $yy$ 而不改变振幅。于是 $yyy$ 与 $yyx$、$yxx$ 的振幅相等，最后一个为零。任一四字串若不含 $xx$，则首个 $y$ 最迟在第二位，逐次替换会得到至少三个连续的 $y$。故四站的 16 个振幅全为零。固定行外任意配置都能这样推理，所以跨行纠缠也无法挽救四阶方格。
+
+这给出下界。单链障碍的先例见 Polishchuk 与 Positselski 的 [Quadratic Algebras](https://doi.org/10.1090/ulect/037) 第 134 页（将 $x$ 换为 $-x$），以及 [Bravyi 与 Gosset](https://arxiv.org/abs/1503.04035) 附录命题 10 证明的情形 (iv)。
+
+## 四阶为什么一定足够？
+
+横链和竖链分别有解仍可能在同一格点要求互斥状态。以下论证始终从**同一张方格的联合解**出发。
+
+### 1. 把可行态化为单站点方向
+
+把局部算子换成其支撑投影不改变核。如果某一方向秩为三，允许空间只有一维。一条边被固定在纯态，必与其余站点分离。下一条重叠边也必须处于同一纯态，但它的两个站点来自不同因子，所以这只能是乘积态。共享点要求两个因子同向。整个方格便得到另一方向也接受的均匀解。
+
+余下情形每条边秩至多二。按 [Arad 等，定理 2.4](https://www.theoryofcomputing.org/articles/v014a001/v014a001.pdf#page=9)，在这个有限图上可选逐站乘积解。每个非零单站向量只需记录其射线，即忽略非零倍数。Lean 源码直接从振幅约束提取所需见证，没有把这条外部定理加入公理。
+
+### 2. 一个方向秩为二
+
+不妨取水平方向。把允许核的两个基向量写成 $2\times2$ 矩阵 $U,V$。乘积向量对应行列式为零的非零矩阵，因此只需求
+
+$$
+\det(sU+tV)=0,\qquad [s:t]\in\mathbb{CP}^1.
+$$
+
+若多项式恒零，核中的向量共享左因子或右因子。四列中有至少三列被固定到同一方向，从中读出横竖都允许的常值解。否则至多两根，各自给出一条从左向右的箭头。不同箭头不能共用起点或终点，否则又会有共同因子。
+
+四站有三步，必有箭头重复。前驱和后继唯一，所以整行只能是常值或两点交替。首箭头决定行型，至多两种。将实际出现的行型作为顶点，前两列的竖直配对都可行就画一条有向边。水平周期保证以后每列也可行。三行形成两步游走，至多两个顶点中必有重复。沿其中的环反复排下去，就能同时满足任意宽度和高度。
+
+### 3. 两个方向都至多秩一
+
+若一个方向没有约束，在另一方向解 $f(x,x)=0$ 即可，复数上的二元齐次二次式总有射影根。非零秩一约束写成 $f(x,y)=x^{\mathsf T} M y=0$，复共轭已计入系数。矩阵可逆时，给定左端射线就唯一决定右端，得到射影双射。矩阵奇异时，规则为“首端等于 $a$ 或次端等于 $b$”。
+
+- **两个双射。** 记横竖转移为 $h,v$。每个小方格左上角都属于集合 $S=\{x:hv(x)=vh(x)\}$。相等条件是齐次二次行列式方程，故要么处处交换，要么 $S$ 至多两点。前者可直接按 $v^i h^j x$ 铺开。后者取大方格左上角 $x$，四阶块保证 $x,hx,h^2x,vx,v^2x$ 都在 $S$ 中。若两映射均固定 $x$ 就完成。否则不妨令 $hx=y\ne x$，单射性迫使 $h$ 交换两点。若 $vx=y$，则 $v$ 也交换两点；若 $vx=x$，由交换条件得 $vy=y$。这给出封闭的相容轨道。
+- **双射与析取。** 水平用 $h$，竖直要求上格为 $a$ 或下格为 $b$。若 $h$ 固定任一指定点，取常值解。否则相邻列不能命中同一条件，某列若同时命中则相邻列必然失败。四列迫使两条件交替，故 $h^2a=a$ 且 $h^2b=b$。连续两对行共享中间行，使两个二周期轨道相交，因而相同。若 $b=a$ 就铺棋盘格，若 $b=ha$ 就每行重复 $a,ha$。
+- **两个析取。** 水平指定点为 $a,b$，竖直为 $c,d$。两集合相交即有常值解。若不交且 $a\ne b$，每行至多有一个点在水平集合之外，因为它右侧只能一路取 $b$。全格至多四个这样的点，但每列两条不相交竖边至少需要两个，共需八个。于是 $a=b$，同理 $c=d$。用 $a,c$ 铺棋盘格即可。
+
+这些情形穷尽了局部秩。把所得赋值限制到任意有限方格，再取各站点代表向量的张量积，即得所需零能态。结合三阶反例，截止边长恰为四。一般存在性与问题背景见 [Shiraishi，定理 1](https://arxiv.org/abs/2611.07337) 和 [Open Quantum Problems · PU2](https://openquantumproblems.com/np/PU2)。
+
+## 复核入口
+
+| 内容 | 文件 |
+|---|---|
+| 开放边界、代数矩阵元、边长至少为二的最小值定理 `Square4.Cutoff.exact_open_cutoff` | [AlgebraicCutoff.lean](Lean/AlgebraicCutoff.lean) |
+| 任意复矩阵共同核的统一上界 `Square4.Cutoff.all_sizes` | [Exact.lean](Lean/Exact.lean) |
+| 三阶见证和四站障碍 | [SharpSecant.lean](Lean/SharpSecant.lean) · [RankCertificate.lean](Lean/RankCertificate.lean) |
+| 秩分类、行模式、射影转移 | [RankDispatch.lean](Lean/RankDispatch.lean) · [DistinctCutoff.lean](Lean/DistinctCutoff.lean) · [SquareTransfer.lean](Lean/SquareTransfer.lean) |
+| 六个声明的公理检查 | [Audit.lean](Lean/Audit.lean) |
+
+在仓库根目录运行 `python3 -I check.py`，只需 Python 3.10 或更新版本。脚本检查三阶见证、四站约束矩阵及其子式，另枚举同一单站点基下的对角规则。有限计算独立于 Lean 证明。
+
+完整重建另需 [Lean 4.8.0](https://github.com/leanprover/lean4/releases/tag/v4.8.0)、curl、tar 和网络。用实际 Lean 可执行文件路径和一个尚不存在的依赖目录替换下列路径。Windows 使用 lean.exe 和相应的 Python 命令。
+
+```sh
+python3 prepare.py /absolute/path/to/lean /absolute/new/deps
+python3 -u rebuild.py /absolute/path/to/lean /absolute/new/deps/mathlib
+```
+
+准备脚本下载固定版本的 Mathlib 和依赖。重建脚本在临时目录编译 41 个模块，核对六个声明的公理依赖。预期末行是 `PASS 41 modules and 6 axiom lists`。证明依赖 Lean 内核和标准库环境，公理列表为 `propext`、`Classical.choice` 和 `Quot.sound`。
+
+本项目使用 AI 辅助推导、形式化和整理。以上说明供读者复核，未经过外部同行评审。
